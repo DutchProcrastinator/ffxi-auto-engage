@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoEngage'
 _addon.author = 'DutchProcrastinator'
-_addon.version = '1.0'
+_addon.version = '1.1'
 _addon.commands = {'autoengage', 'ae'}
 
 local packets = require('packets')
@@ -16,6 +16,7 @@ local RETRY = 2         -- seconds between two attempts
 local PAUSE = 30        -- seconds of doing nothing after you disengage yourself
 
 local enabled = true
+local debugging = false
 local wait_until = 0
 
 -- A mob claimed by strangers can't be attacked.
@@ -29,18 +30,31 @@ local function claim_allows(mob)
     return false
 end
 
+local function say(text)
+    windower.add_to_chat(207, 'AutoEngage: ' .. text)
+end
+
+-- With //ae debug on, tell why an action on you was not answered.
+local function skip(reason)
+    if debugging then say('ignored, ' .. reason) end
+end
+
 windower.register_event('action', function(act)
-    if not enabled or os.clock() < wait_until then return end
     local player = windower.ffxi.get_player()
-    if not player or player.status ~= IDLE then return end
+    if not player then return end
     -- Only the first target: an area attack aimed at someone else doesn't count.
     local target = act.targets and act.targets[1]
     if not target or target.id ~= player.id then return end
 
     local mob = windower.ffxi.get_mob_by_id(act.actor_id)
-    if not mob or mob.spawn_type ~= MONSTER or not mob.valid_target or mob.hpp == 0 then return end
-    if mob.distance > RANGE * RANGE then return end  -- distance is squared
-    if not claim_allows(mob) then return end
+    if not mob or mob.spawn_type ~= MONSTER then return end
+    if not enabled then return skip('it is off') end
+    if player.status ~= IDLE then return skip('your status is ' .. player.status) end
+    if os.clock() < wait_until then return skip('waiting') end
+    if not mob.valid_target or mob.hpp == 0 then return skip('it cannot be targeted') end
+    if mob.distance > RANGE * RANGE then return skip('it is too far') end  -- distance is squared
+    if not claim_allows(mob) then return skip('someone else claimed it') end
+    if debugging then say('engaging ' .. tostring(mob.name)) end
 
     packets.inject(packets.new('outgoing', 0x01A, {
         ['Target'] = mob.id,
@@ -62,7 +76,10 @@ end)
 
 windower.register_event('addon command', function(command)
     command = command and command:lower()
-    if command == 'on' then
+    if command == 'debug' then
+        debugging = not debugging
+        return say('debug ' .. (debugging and 'on' or 'off'))
+    elseif command == 'on' then
         enabled = true
     elseif command == 'off' then
         enabled = false
@@ -70,5 +87,9 @@ windower.register_event('addon command', function(command)
         enabled = not enabled
     end
     wait_until = 0
-    windower.add_to_chat(207, 'AutoEngage: ' .. (enabled and 'on' or 'off'))
+    say(enabled and 'on' or 'off')
+end)
+
+windower.register_event('load', function()
+    say(_addon.version .. ' loaded')
 end)

@@ -6,3 +6,4 @@
 - [2026-12-29] It pauses after a manual disengage, so it doesn't undo fleeing.
 - [2026-12-29] Not loaded at startup until tested in-game.
 - [2026-12-29] Its own project, at the owner's request.
+- [2026-12-30] Loaded at startup before an in-game test after all: the owner expected it to work and it was not loading. It says so in chat at load, and `//ae debug` tells why it ignored a monster.

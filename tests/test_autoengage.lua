@@ -4,7 +4,7 @@ os.clock = function() return now end
 local player, mob, party
 windower = {
     register_event = function(name, f) ev[name] = f end,
-    add_to_chat = function() end,
+    add_to_chat = function(_, text) said = text end,
     ffxi = {
         get_player = function() return player end,
         get_party = function() return party end,
@@ -57,4 +57,7 @@ now = now + 31 check('resumes after the pause', hit(), 1)
 reset() mob.hpp = 0 disengage() mob.hpp = 100 check('no pause when the mob is dead', hit(), 1)
 reset() ev['addon command']('off') check('off', hit(), 0)
 ev['addon command']('on') check('on', hit(), 1)
+reset() ev['addon command']('debug') mob.distance = 900 hit()
+check('debug tells why', said, 'AutoEngage: ignored, it is too far')
+check('debug does not engage', #sent, 0)
 os.exit(failed and 1 or 0)

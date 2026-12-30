@@ -19,6 +19,7 @@ To load it at every start, add `lua load autoengage` to `Windower4/scripts/init.
 
 ## Commands
 - `//ae` turns it off and on; `//ae off` and `//ae on` do it directly.
+- `//ae debug` tells in chat when it engages, or why it ignored a monster.
 
 **Status:** tested with a stand-in Windower, not in-game yet.
 
